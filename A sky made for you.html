@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>A sky made for you</title>
+<meta name="claude:search" content="A birthday game in a night sky. Catch stars, blow out candles, hold a heart to open a letter, then seal a wish that opens next year. Gentle chimes and an emotional greeting card feel.">
+<link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&family=Nunito:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#ffeef3;--ink:#34124f;--pink:#d92f6b;--gold:#c98700;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#140a2e;--ink:#fdeefa;--pink:#ff6b9d;--gold:#ffd166;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#140a2e;--ink:#fdeefa;--pink:#ff6b9d;--gold:#ffd166;color-scheme:dark}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{background:var(--bg);color:var(--ink);font:1.1rem/1.6 Nunito,sans-serif;text-align:center;overflow-x:hidden}
+main{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.4rem;padding:2rem 1.2rem;animation:in 1.2s}
+h1{font:700 clamp(2.4rem,10vw,4rem)/1.2 "Dancing Script",cursive;color:var(--pink)}
+p{max-width:30rem}
+button.go{font:700 1.05rem Nunito,sans-serif;background:var(--pink);color:var(--bg);border:0;border-radius:99px;padding:.8rem 1.8rem;cursor:pointer}
+.sky{position:relative;width:100%;max-width:28rem;height:45vh}
+.star{position:absolute;font-size:2.8rem;background:none;border:0;color:var(--gold);cursor:pointer;animation:float 2.4s ease-in-out infinite alternate}
+.row{display:flex;gap:1.3rem}
+.candle{font-size:2.8rem;background:none;border:0;cursor:pointer}
+.heart{font-size:7rem;background:none;border:0;color:var(--pink);cursor:pointer;user-select:none;-webkit-user-select:none;touch-action:none;transition:transform 2.5s}
+.heart.hold{transform:scale(1.6)}
+textarea{width:100%;max-width:26rem;min-height:6rem;font:inherit;padding:.8rem;border-radius:14px;border:2px solid var(--pink);background:transparent;color:inherit}
+i{position:fixed;bottom:-40px;font-style:normal;color:var(--pink);pointer-events:none;animation:rise 4s ease-in forwards}
+@keyframes in{from{opacity:0;transform:translateY(12px)}}
+@keyframes float{to{transform:translateY(-22px) rotate(20deg)}}
+@keyframes rise{to{transform:translateY(-115vh);opacity:0}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}i{display:none}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+// Edit these words. Real memories of your friendship will touch her most.
+const NAME="Patmashri", FROM="Kaviyarasan";
+const STARS=[
+ "The world got a little brighter the day you arrived.",
+ "Your smile can rescue someone’s worst day.",
+ "You are stronger than the hard days you never talk about.",
+ "Some friends pass by. Some stay in the heart.",
+ "I’m really glad that you are my friend."];
+const LETTER=[
+ "Dear Patma,",
+ "First, I’m sorry. For 7 years I wished you on the wrong date.",
+ "I didn’t know. But every one of those wishes came from my heart.",
+ "This time I have the right day, and I want to make up for all seven.",
+ "I could have sent a simple message, but you deserve more than that.",
+ "So I built you a small sky, with my own code.",
+ "On days when you feel alone, remember that someone took time just to make you smile.",
+ "Happy birthday. Stay happy, always.",
+ "Your friend, "+FROM];
+const KEY="skyWish", OPEN=new Date(2027,11,17);
+const app=document.getElementById("app");
+let audio;
+function chime(f){try{audio=audio||new AudioContext();audio.resume();const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime;o.frequency.value=f;g.gain.setValueAtTime(.15,t);g.gain.exponentialRampToValueAtTime(.001,t+1.4);o.connect(g).connect(audio.destination);o.start();o.stop(t+1.5)}catch(e){}}
+function screen(html){app.innerHTML="<main>"+html+"</main>";scrollTo(0,0)}
+const $=s=>app.querySelector(s);
+function hearts(n){for(let k=0;k<n;k++){const h=document.createElement("i");h.textContent="♥";h.style.cssText=`left:${Math.random()*95}vw;font-size:${12+Math.random()*24}px;animation-delay:${Math.random()*2}s`;document.body.append(h);setTimeout(()=>h.remove(),6500)}}
+const load=()=>{try{return JSON.parse(localStorage.getItem(KEY))}catch(e){return null}};
+
+function intro(){
+ const saved=load();
+ screen(`<h1>${NAME}…</h1><p>The sky has been keeping something for you. Turn your sound on.</p><button class="go" id="b">Open it</button>${saved?'<button class="go" id="w">My sealed wish</button>':''}`);
+ $("#b").onclick=()=>{chime(523);numbers()};
+ if(saved)$("#w").onclick=()=>capsule(saved);
+}
+function grid(max,cols,answer,title,next){
+  screen(`<h1>${title}</h1><p id="q">Tap the right number.</p><div style="display:grid;grid-template-columns:repeat(${cols},1fr);gap:4px;width:100%;max-width:28rem"></div>`);
+  const g=$("main div");let done=false;
+  for(let n=1;n<=max;n++){
+    const b=document.createElement("button");b.textContent=n;
+    b.style.cssText=`font:700 .85rem Nunito,sans-serif;padding:.5rem 0;border:1px solid var(--pink);border-radius:8px;background:none;color:var(--ink);cursor:pointer;animation:float ${.5+n%5*.15}s ease-in-out -${n%7*.2}s infinite alternate`;
+    b.onclick=()=>{if(done)return;if(n!==answer){chime(200);$("#q").textContent=n<answer?"Go higher, Patma.":"Go lower, Patma.";return}
+      done=true;b.style.background="var(--gold)";chime(880);hearts(15);$("#q").textContent="Yes! That’s the one.";setTimeout(next,1500)};
+    g.append(b);
+  }
+}
+function numbers(){grid(100,10,23,"Find your number",birthday)}
+function birthday(){grid(31,7,17,"Which date in December is yours?",stars)}
+function stars(){
+ let found=0;
+ screen(`<p id="line">Catch the five stars. Each one is hiding something.</p><div class="sky" id="sky"></div>`);
+ [[8,8],[68,4],[38,38],[10,70],[72,68]].forEach(([x,y],n)=>{
+  const s=document.createElement("button");s.className="star";s.textContent="★";s.setAttribute("aria-label","Catch star");
+  s.style.cssText=`left:${x}%;top:${y}%;animation-delay:-${n*.7}s`;
+  s.onclick=()=>{s.remove();$("#line").textContent=STARS[found];chime([523,587,659,784,880][found]);
+   if(++found===5){const b=document.createElement("button");b.className="go";b.textContent="There’s more";b.onclick=cake;$("#sky").append(b)}};
+  $("#sky").append(s)});
+}
+function cake(){
+ let left=5;
+ screen(`<h1>Close your eyes. Make a wish.</h1><p>Then tap each flame to blow it out.</p><div class="row">${'<button class="candle" aria-label="Blow out candle">🕯️</button>'.repeat(5)}</div>`);
+ app.querySelectorAll(".candle").forEach(c=>c.onclick=()=>{c.textContent="💨";c.disabled=true;chime(330+left*60);if(!--left)setTimeout(balloons,1200)});
+}
+function balloons(){
+ let left=6;
+ const words=["Kind","Brave","Funny","Caring","Rare","Irreplaceable"];
+ screen(`<h1>Pop the balloons</h1><p id="w">Each one holds a word about you.</p><div class="row" style="flex-wrap:wrap;justify-content:center;max-width:18rem">${'<button class="candle" aria-label="Pop balloon">🎈</button>'.repeat(6)}</div>`);
+ app.querySelectorAll(".candle").forEach(c=>c.onclick=()=>{c.textContent="✨";c.disabled=true;$("#w").textContent=words[6-left];chime(400+(6-left)*80);if(!--left)setTimeout(gift,1500)});
+}
+function gift(){
+ let taps=0;
+ screen(`<h1>A gift for you</h1><p id="g">Tap the box three times.</p><button class="heart" aria-label="Open the gift">🎁</button>`);
+ const box=$(".heart");
+ box.onclick=()=>{if(++taps<3){chime(300+taps*120);box.style.transform=`rotate(${taps%2?12:-12}deg) scale(${1+taps*.15})`;$("#g").textContent=taps===1?"Something is moving inside…":"One more!";return}
+  if(taps>3)return;box.textContent="💝";hearts(30);chime(880);$("#g").textContent="Inside is something money can’t buy: a friend who is always on your side.";
+  const b=document.createElement("button");b.className="go";b.textContent="Keep going";b.onclick=seven;$("main").append(b)};
+}
+function seven(){
+ const wishes=["good health","peace of mind","courage for big dreams","reasons to laugh","success in all you do","people who truly value you","a life full of happiness"];
+ let n=0;
+ screen(`<h1>7 wishes for 7 years</h1><p id="s">I owe you seven. Tap the lantern to collect them.</p><button class="heart" aria-label="Release a wish">🏮</button>`);
+ const l=$(".heart");
+ l.onclick=()=>{if(n>6)return;$("#s").textContent=`Wish ${n+1} of 7: I wish you ${wishes[n]}.`;chime(350+n*70);hearts(4);
+  if(++n===7){const b=document.createElement("button");b.className="go";b.textContent="All seven are yours";b.onclick=forgive;$("main").append(b)}};
+}
+function forgive(){
+ screen(`<h1>Forgive me, Patma?</h1><p>For all those wrong dates.</p><button class="go" id="y">Yes, forgiven</button><button class="go" id="n">No</button>`);
+ const no=$("#n");let runs=0;
+ no.onclick=()=>{if(++runs>3){no.remove();return}no.textContent=["Are you sure?","Think again","Please?"][runs-1];no.style.transform=`translate(${runs%2?90:-90}px,${runs*12}px)`};
+ $("#y").onclick=()=>{hearts(30);chime(988);setTimeout(heart,1500)};
+}
+function heart(){
+ let t;
+ screen(`<p>One last thing. Press and hold the heart.</p><button class="heart" aria-label="Hold to open the letter">♥</button>`);
+ const h=$(".heart"),start=()=>{clearTimeout(t);h.classList.add("hold");chime(262);t=setTimeout(letter,2500)},stop=()=>{clearTimeout(t);h.classList.remove("hold")};
+ h.onpointerdown=start;h.onpointerup=h.onpointerleave=h.onpointercancel=stop;
+ h.onkeydown=e=>{if((e.key==="Enter"||e.key===" ")&&!e.repeat)start()};h.onkeyup=stop;h.oncontextmenu=e=>e.preventDefault();
+}
+function letter(){
+ screen(`<h1>Happy birthday, ${NAME}</h1><div id="l"></div>`);
+ hearts(40);[523,659,784,1047].forEach((f,n)=>setTimeout(()=>chime(f),n*350));
+ const box=$("#l");
+ LETTER.forEach((line,n)=>setTimeout(()=>{if(!box.isConnected)return;const p=document.createElement("p");p.textContent=line;p.style.cssText="animation:in 1.5s;margin:0 auto .8rem";box.append(p);
+  if(n===LETTER.length-1){const b=document.createElement("button");b.className="go";b.textContent="Seal a wish for next year";b.onclick=()=>capsule(load());box.append(b)}},1000+n*2600));
+}
+function capsule(saved){
+ const days=Math.ceil((OPEN-new Date())/864e5);
+ if(saved){
+  screen(days>0?`<h1>Your wish is sealed</h1><p>It opens in ${days} days, on 17 December 2027. Come back to this page then.</p><button class="go" id="h">Back</button>`:`<h1>One year ago, you wished</h1><p id="t"></p><button class="go" id="h">Back</button>`);
+  if(days<=0)$("#t").textContent=saved.wish;
+  $("#h").onclick=intro;return;
+ }
+ screen(`<h1>A letter to next year</h1><p>Write one wish for yourself. It stays sealed until 17 December 2027.</p><textarea id="x" aria-label="Your wish"></textarea><button class="go" id="s">Seal it</button><p id="m"></p>`);
+ $("#s").onclick=()=>{const wish=$("#x").value.trim();if(!wish){$("#m").textContent="Write your wish first.";return}
+  try{localStorage.setItem(KEY,JSON.stringify({wish}));hearts(20);capsule({wish})}catch(e){$("#m").textContent="This browser can’t save it. Take a screenshot to keep your wish."}};
+}
+intro();
+</script>
+</body>
+</html>
